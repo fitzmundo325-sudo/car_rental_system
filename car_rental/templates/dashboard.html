@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="dash-bg">
+  <div class="dash-overlay"></div>
+
+  <div class="dash-panel">
+    <!-- Header -->
+    <div class="dash-header">
+      <div class="dash-avatar">
+        <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="14" r="7" fill="#29c6e0"/><ellipse cx="20" cy="32" rx="12" ry="7" fill="#29c6e0"/></svg>
+      </div>
+      <div>
+        <h1 class="dash-title">Car Rental &nbsp;Management System</h1>
+        <p class="dash-subtitle">{{ session.username }} — {{ user_role }}</p>
+      </div>
+      {% if user_role == 'Admin' %}
+        <a href="{{ url_for('customers') }}" class="btn-secondary" title="Manage Customers">Manage Customers</a>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn-secondary" title="Admin Dashboard">Admin Dashboard</a>
+      {% endif %}
+      <a href="{{ url_for('logout') }}" class="logout-btn" title="Logout">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Logout
+      </a>
+    </div>
+
+    <!-- Search -->
+    <div class="search-bar">
+      <form method="GET" action="{{ url_for('dashboard') }}" style="display:flex;gap:8px;width:100%">
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="search-input" type="text" name="q" placeholder="Search Car" value="{{ query }}">
+        </div>
+        <button class="btn-search" type="submit">Search</button>
+      </form>
+    </div>
+
+    <!-- Car List -->
+    <div class="car-list">
+      {% for car in cars %}
+      <div class="car-card animate-card" style="animation-delay: {{ loop.index0 * 0.06 }}s">
+        <div class="car-img-wrap">
+          {% if car.photo %}
+            <img class="car-img" src="{{ url_for('static', filename='uploads/' + car.photo) }}" alt="{{ car.name }}">
+          {% else %}
+            <div class="car-img-placeholder">
+              <svg width="40" height="28" viewBox="0 0 64 40" fill="none"><rect x="4" y="14" width="56" height="22" rx="5" fill="#29c6e0" fill-opacity=".3"/><rect x="14" y="4" width="36" height="16" rx="4" fill="#29c6e0" fill-opacity=".5"/><circle cx="15" cy="36" r="5" fill="#29c6e0"/><circle cx="49" cy="36" r="5" fill="#29c6e0"/></svg>
+            </div>
+          {% endif %}
+        </div>
+        <div class="car-info">
+          <div class="car-name">{{ car.name }}</div>
+          <div class="car-status-row">
+            Status: <span class="status-badge status-{{ car.status | lower | replace(' ','') }}">{{ car.status }}</span>
+          </div>
+          {% if user_role == 'Customer' %}
+            {% if car.pending_delete %}
+              <div class="car-approval pending">Pending Deletion Approval</div>
+            {% elif not car.approved %}
+              <div class="car-approval pending">Pending Admin Approval</div>
+            {% else %}
+              <div class="car-approval approved">Approved</div>
+            {% endif %}
+          {% endif %}
+          <div class="car-purpose">Purpose: {{ car.purpose or 'N/A' }}</div>
+        </div>
+        <div class="car-meta">
+          {% if car.dropdate %}
+          <div class="car-drop">
+            Drop-off Schedule: {{ car.dropdate }}
+            {% if car.droptime_start %} {{ car.droptime_start }}{% endif %}
+            {% if car.droptime_end %} - {{ car.droptime_end }}{% endif %}
+          </div>
+          {% else %}
+          <div class="car-drop">Drop-off Schedule: —</div>
+          {% endif %}
+          <div class="car-actions">
+            {% if can_manage_cars and not car.pending_delete %}
+              <button class="btn-edit" onclick="openEdit('{{ car._id }}')">Edit</button>
+              <button class="btn-delete" onclick="openDelete('{{ car._id }}', '{{ car.name }}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              </button>
+            {% elif car.pending_delete %}
+              <span class="status-note">Pending deletion approval.</span>
+            {% else %}
+              <span class="status-note">Manage permission required to edit or delete cars.</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <svg width="56" height="40" viewBox="0 0 64 40" fill="none"><rect x="4" y="14" width="56" height="22" rx="5" fill="#29c6e0" fill-opacity=".15"/><rect x="14" y="4" width="36" height="16" rx="4" fill="#29c6e0" fill-opacity=".2"/><circle cx="15" cy="36" r="5" fill="#29c6e0" fill-opacity=".3"/><circle cx="49" cy="36" r="5" fill="#29c6e0" fill-opacity=".3"/></svg>
+        <p>No cars found. Add one below!</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Add Button -->
+    {% if can_manage_cars %}
+      <button class="btn-add-fab" onclick="openAdd()">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    {% else %}
+      <div class="role-note">Read-only access: only Admin can add or edit cars.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── ADD MODAL ─────────────────────────────────────── -->
+<div id="modal-add" class="modal-backdrop" onclick="closeModal('modal-add')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">Add</h2>
+    </div>
+    <form method="POST" action="{{ url_for('add_car') }}" enctype="multipart/form-data">
+      <div class="modal-body">
+        <div class="modal-left">
+          <div class="modal-photo-wrap" id="add-preview-wrap">
+            <div class="modal-photo-placeholder" id="add-placeholder">
+              <svg width="40" height="28" viewBox="0 0 64 40" fill="none"><rect x="4" y="14" width="56" height="22" rx="5" fill="#29c6e0" fill-opacity=".3"/><rect x="14" y="4" width="36" height="16" rx="4" fill="#29c6e0" fill-opacity=".5"/><circle cx="15" cy="36" r="5" fill="#29c6e0"/><circle cx="49" cy="36" r="5" fill="#29c6e0"/></svg>
+            </div>
+            <img id="add-preview-img" class="modal-photo-img hidden" src="" alt="preview">
+          </div>
+          <label class="btn-change-photo">
+            Change Photo
+            <input type="file" name="photo" accept="image/*" onchange="previewPhoto(this,'add-preview-img','add-placeholder')" style="display:none">
+          </label>
+
+          <label class="form-label mt">Purpose</label>
+          <textarea class="form-input textarea" name="purpose" placeholder="Type Purpose Here..."></textarea>
+        </div>
+        <div class="modal-right">
+          <label class="form-label">Car Name</label>
+          <input class="form-input" type="text" name="name" placeholder="Enter Car Name..." required>
+
+          <label class="form-label mt">Status</label>
+          <select class="form-input form-select" name="status">
+            <option value="Available">Available</option>
+            <option value="Rented">Rented</option>
+            <option value="In Maintainance">In Maintainance</option>
+            <option value="Under Preperation">Under Preperation</option>
+          </select>
+
+          <div class="drop-section">
+            <p class="drop-title">Drop-Off Schedule</p>
+            <label class="form-label">Add Date</label>
+            <input class="form-input" type="date" name="dropdate" placeholder="Type Date Here...">
+            <label class="form-label mt">Add Time</label>
+            <input class="form-input" type="time" name="droptime_start" placeholder="Type Time Here...">
+            <input class="form-input mt-sm" type="time" name="droptime_end" placeholder="Type Time Here...">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modal-add')">Cancel</button>
+        <button type="submit" class="btn-save">Add</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── EDIT MODAL ─────────────────────────────────────── -->
+<div id="modal-edit" class="modal-backdrop" onclick="closeModal('modal-edit')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">Edit</h2>
+    </div>
+    <form id="edit-form" method="POST" action="" enctype="multipart/form-data">
+      <div class="modal-body">
+        <div class="modal-left">
+          <div class="modal-photo-wrap">
+            <img id="edit-preview-img" class="modal-photo-img" src="" alt="car photo"
+                 onerror="this.style.display='none';document.getElementById('edit-placeholder').style.display='flex'">
+            <div class="modal-photo-placeholder" id="edit-placeholder">
+              <svg width="40" height="28" viewBox="0 0 64 40" fill="none"><rect x="4" y="14" width="56" height="22" rx="5" fill="#29c6e0" fill-opacity=".3"/><rect x="14" y="4" width="36" height="16" rx="4" fill="#29c6e0" fill-opacity=".5"/><circle cx="15" cy="36" r="5" fill="#29c6e0"/><circle cx="49" cy="36" r="5" fill="#29c6e0"/></svg>
+            </div>
+          </div>
+          <label class="btn-change-photo">
+            Change Photo
+            <input type="file" name="photo" accept="image/*" onchange="previewPhoto(this,'edit-preview-img','edit-placeholder')" style="display:none">
+          </label>
+
+          <label class="form-label mt">Purpose</label>
+          <textarea class="form-input textarea" name="purpose" id="edit-purpose" placeholder="Something Something"></textarea>
+        </div>
+        <div class="modal-right">
+          <label class="form-label">Car Name</label>
+          <input class="form-input" type="text" name="name" id="edit-name" required>
+
+          <label class="form-label mt">Status</label>
+          <select class="form-input form-select" name="status" id="edit-status">
+            <option value="Available">Available</option>
+            <option value="Rented">Rented</option>
+            <option value="In Maintainance">In Maintainance</option>
+            <option value="Under Preperation">Under Preperation</option>
+          </select>
+
+          <div class="drop-section">
+            <p class="drop-title">Drop-Off Schedule</p>
+            <label class="form-label">Change Date</label>
+            <input class="form-input" type="date" name="dropdate" id="edit-dropdate">
+            <label class="form-label mt">Change Time</label>
+            <input class="form-input" type="time" name="droptime_start" id="edit-droptime_start">
+            <input class="form-input mt-sm" type="time" name="droptime_end" id="edit-droptime_end">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modal-edit')">Cancel</button>
+        <button type="submit" class="btn-save">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── DELETE MODAL ─────────────────────────────────────── -->
+<div id="modal-delete" class="modal-backdrop" onclick="closeModal('modal-delete')">
+  <div class="modal modal-sm" onclick="event.stopPropagation()">
+    <div class="delete-body">
+      <div class="modal-photo-wrap small">
+        <div class="modal-photo-placeholder">
+          <svg width="30" height="22" viewBox="0 0 64 40" fill="none"><rect x="4" y="14" width="56" height="22" rx="5" fill="#29c6e0" fill-opacity=".3"/><rect x="14" y="4" width="36" height="16" rx="4" fill="#29c6e0" fill-opacity=".5"/><circle cx="15" cy="36" r="5" fill="#29c6e0"/><circle cx="49" cy="36" r="5" fill="#29c6e0"/></svg>
+        </div>
+      </div>
+      <div class="delete-text">
+        <p id="delete-msg">Are you sure you want to remove this car?</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <form id="delete-form" method="POST" action="">
+        <button type="button" class="btn-cancel" onclick="closeModal('modal-delete')">No</button>
+        <button type="submit" class="btn-save">Yes</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const BASE = "{{ url_for('dashboard') }}".replace('/dashboard','');
+
+  function openAdd() {
+    document.getElementById('modal-add').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  async function openEdit(id) {
+    const res = await fetch(`${BASE}/cars/get/${id}`);
+    const car = await res.json();
+    document.getElementById('edit-form').action = `${BASE}/cars/edit/${id}`;
+    document.getElementById('edit-name').value = car.name || '';
+    document.getElementById('edit-status').value = car.status || 'Available';
+    document.getElementById('edit-purpose').value = car.purpose || '';
+    document.getElementById('edit-dropdate').value = car.dropdate || '';
+    document.getElementById('edit-droptime_start').value = car.droptime_start || '';
+    document.getElementById('edit-droptime_end').value = car.droptime_end || '';
+
+    const img = document.getElementById('edit-preview-img');
+    const ph  = document.getElementById('edit-placeholder');
+    if (car.photo) {
+      img.src = `${BASE}/static/uploads/${car.photo}`;
+      img.style.display = 'block';
+      ph.style.display  = 'none';
+    } else {
+      img.style.display = 'none';
+      ph.style.display  = 'flex';
+    }
+    document.getElementById('modal-edit').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function openDelete(id, name) {
+    document.getElementById('delete-form').action = `${BASE}/cars/delete/${id}`;
+    document.getElementById('delete-msg').textContent = `Are you sure you want to remove "${name}"?`;
+    document.getElementById('modal-delete').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  function previewPhoto(input, imgId, phId) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.getElementById(imgId);
+      const ph  = document.getElementById(phId);
+      img.src = e.target.result;
+      img.style.display = 'block';
+      img.classList.remove('hidden');
+      if (ph) ph.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      ['modal-add','modal-edit','modal-delete'].forEach(closeModal);
+    }
+  });
+</script>
+{% endblock %}

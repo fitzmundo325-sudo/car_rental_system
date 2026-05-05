@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="dash-bg">
+  <div class="dash-overlay"></div>
+
+  <div class="dash-panel">
+    <!-- Header -->
+    <div class="dash-header">
+      <div class="dash-avatar">
+        <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="14" r="7" fill="#29c6e0"/><ellipse cx="20" cy="32" rx="12" ry="7" fill="#29c6e0"/></svg>
+      </div>
+      <div>
+        <h1 class="dash-title">Browse Available Cars</h1>
+        <p class="dash-subtitle">Find and request your perfect rental</p>
+      </div>
+      <a href="{{ url_for('login') }}" class="btn-secondary" title="Sign In">Sign In</a>
+      <a href="{{ url_for('register') }}" class="btn-secondary" title="Create Account">Create Account</a>
+    </div>
+
+    <!-- Search -->
+    <div class="search-bar">
+      <form method="GET" action="{{ url_for('browse') }}" style="display:flex;gap:8px;width:100%">
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="search-input" type="text" name="q" placeholder="Search Car" value="{{ query }}">
+        </div>
+        <button class="btn-search" type="submit">Search</button>
+      </form>
+    </div>
+
+    <!-- Car List -->
+    <div class="car-list">
+      {% for car in cars %}
+      <div class="car-card animate-card" style="animation-delay: {{ loop.index0 * 0.06 }}s">
+        <div class="car-img-wrap">
+          {% if car.photo %}
+            <img class="car-img" src="{{ url_for('static', filename='uploads/' + car.photo) }}" alt="{{ car.name }}">
+          {% else %}
+            <div class="car-img-placeholder">
+              <svg width="40" height="28" viewBox="0 0 64 40" fill="none"><rect x="4" y="14" width="56" height="22" rx="5" fill="#29c6e0" fill-opacity=".3"/><rect x="14" y="4" width="36" height="16" rx="4" fill="#29c6e0" fill-opacity=".5"/><circle cx="15" cy="36" r="5" fill="#29c6e0"/><circle cx="49" cy="36" r="5" fill="#29c6e0"/></svg>
+            </div>
+          {% endif %}
+        </div>
+        <div class="car-info">
+          <div class="car-name">{{ car.name }}</div>
+          <div class="car-owner">Owner: {{ car.owner_username }}</div>
+          <div class="car-status-row">
+            Status: <span class="status-badge status-{{ car.status | lower | replace(' ','') }}">{{ car.status }}</span>
+          </div>
+          <div class="car-purpose">Purpose: {{ car.purpose or 'N/A' }}</div>
+        </div>
+        <div class="car-meta">
+          {% if car.dropdate %}
+          <div class="car-drop">
+            Drop-off Schedule: {{ car.dropdate }}
+            {% if car.droptime_start %} {{ car.droptime_start }}{% endif %}
+            {% if car.droptime_end %} - {{ car.droptime_end }}{% endif %}
+          </div>
+          {% else %}
+          <div class="car-drop">Drop-off Schedule: —</div>
+          {% endif %}
+          <div class="car-actions">
+            <button class="btn-edit" onclick="openRequest('{{ car._id }}', '{{ car.name }}')">Send Reservation Request</button>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <svg width="56" height="40" viewBox="0 0 64 40" fill="none"><rect x="4" y="14" width="56" height="22" rx="5" fill="#29c6e0" fill-opacity=".15"/><rect x="14" y="4" width="36" height="16" rx="4" fill="#29c6e0" fill-opacity=".2"/><circle cx="15" cy="36" r="5" fill="#29c6e0" fill-opacity=".3"/><circle cx="49" cy="36" r="5" fill="#29c6e0" fill-opacity=".3"/></svg>
+        <p>No cars available at the moment. Check back soon!</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── RESERVATION REQUEST MODAL ─────────────────────────────────────── -->
+<div id="modal-request" class="modal-backdrop" onclick="closeModal('modal-request')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">Send Reservation Request</h2>
+    </div>
+    <form id="request-form" method="POST" action="">
+      <div class="modal-body">
+        <p id="request-car-name" style="margin-bottom: 16px; font-weight: 500;"></p>
+        
+        <div class="modal-left">
+          <label class="form-label">Your Name *</label>
+          <input class="form-input" type="text" name="guest_name" placeholder="Enter your name..." required>
+          
+          <label class="form-label mt">Your Email *</label>
+          <input class="form-input" type="email" name="guest_email" placeholder="Enter your email..." required>
+          
+          <label class="form-label mt">Your Phone</label>
+          <input class="form-input" type="tel" name="guest_phone" placeholder="Enter your phone number...">
+        </div>
+        
+        <div class="modal-right">
+          <label class="form-label">Message (optional)</label>
+          <textarea class="form-input textarea" name="message" placeholder="Add any message for the car owner..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modal-request')">Cancel</button>
+        <button type="submit" class="btn-save">Send Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openRequest(carId, carName) {
+  document.getElementById('request-car-name').textContent = 'Reservation request for: ' + carName;
+  document.getElementById('request-form').action = '{{ url_for("send_guest_request", car_id="") }}'.replace('__car_id__', carId);
+  document.getElementById('modal-request').style.display = 'flex';
+}
+
+function closeModal(modalId) {
+  document.getElementById(modalId).style.display = 'none';
+}
+</script>
+
+{% endblock %}

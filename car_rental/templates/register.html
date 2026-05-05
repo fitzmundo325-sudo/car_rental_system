@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="auth-bg">
+  <div class="auth-overlay"></div>
+  <div class="auth-card animate-in">
+    <div class="auth-avatar">
+      <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="14" r="7" fill="#fff" fill-opacity=".9"/><ellipse cx="20" cy="32" rx="12" ry="7" fill="#fff" fill-opacity=".9"/></svg>
+    </div>
+    <h1 class="auth-title">Car Rental<br>Management System</h1>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}
+        <div class="alert alert-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('register') }}">
+      <label class="form-label">Username</label>
+      <input class="form-input" type="text" name="username" placeholder="Enter your Username" required>
+
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" name="password" placeholder="••••••••••••" required>
+
+      <label class="form-label">Confirm Password</label>
+      <input class="form-input" type="password" name="password2" placeholder="••••••••••••" required>
+
+      <div class="consent-copy">
+        <p>By registering, you agree to data collection and our <a href="{{ url_for('privacy_policy') }}" class="link-accent">Privacy Policy</a>.</p>
+      </div>
+
+      <label class="checkbox-label">
+        <input type="checkbox" name="terms" required> I agree to data collection and privacy policy
+      </label>
+
+      <button class="btn-primary" type="submit">Sign Up</button>
+    </form>
+
+    <p class="auth-footer" style="margin-top:12px;">Already have an account? <a href="{{ url_for('login') }}" class="link-accent">Sign in</a></p>
+  </div>
+</div>
+{% endblock %}
